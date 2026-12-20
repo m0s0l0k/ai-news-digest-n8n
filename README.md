@@ -132,6 +132,8 @@ Open the workflow in n8n and click **Execute workflow**. The daily note is creat
 | Assembly | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Merging, topic order, note layout |
 | Model | *Ollama Chat Model* nodes | Model, temperature (0.2 analysis, 0 duplicates), keep alive (10 min) |
 
+**Tip:** adapt the first line of the analysis prompt (*"Le lecteur est…"*) to your own role — sysadmin, developer, security analyst… — so the summaries match your level of expertise.
+
 ## Security and privacy
 
 - n8n is only exposed on the local machine (`127.0.0.1`), not on the network.

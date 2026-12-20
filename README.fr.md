@@ -130,6 +130,8 @@ Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour
 | Assemblage | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Fusion, ordre des thèmes, mise en forme |
 | Modèle | nœuds *Ollama Chat Model* | Modèle, température (0.2 analyse, 0 doublons), keep alive (10 min) |
 
+**Astuce :** adaptez la première ligne du prompt d'analyse (*« Le lecteur est… »*) à votre propre métier — administrateur, développeur, analyste sécurité… — pour que les résumés correspondent à votre niveau d'expertise.
+
 ## Sécurité et confidentialité
 
 - n8n n'est exposé que sur la machine locale (`127.0.0.1`), pas sur le réseau.
