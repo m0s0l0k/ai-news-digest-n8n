@@ -82,13 +82,16 @@ Bouygues Telecom, Free et Orange ont signé un accord engageant pour racheter SF
 # 1. Modèle d'IA local
 ollama pull gemma4:12b
 
-# 2. Configuration du dossier de sortie
+# 2. Indiquer où enregistrer les notes
 cd docker
-cp .env.example .env        # puis indiquer le chemin de votre coffre Obsidian
+cp .env.example .env        # crée votre fichier de configuration à partir du modèle
+# Ouvrir .env et remplacer ./vault par le chemin de votre coffre Obsidian
 
 # 3. Lancement de n8n
 docker compose up -d
 ```
+
+Le fichier `.env` reste propre à votre machine et n'est jamais versionné ; seul le modèle `.env.example` est publié.
 
 Ouvrir ensuite **http://localhost:5678**, créer le workflow à partir des nœuds décrits dans
 [`workflows/`](workflows/), et configurer le credential Ollama avec l'URL
