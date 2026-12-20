@@ -20,6 +20,9 @@ résumer par un **modèle d'IA exécuté en local** (Ollama + Gemma 4 12B), puis
   2. jugement de pertinence par l'IA pour les cas ambigus (conseils de consommation, jeux, divertissement…).
 - **Résumé article par article** : chaque article est analysé séparément (pas de confusion entre sujets),
   avec une longueur adaptée au texte disponible (article complet ou simple chapô).
+- **Sortie structurée** : le modèle remplit un schéma JSON validé (`pertinent`, `theme`, `resume`)
+  au lieu d'un texte libre, ce qui rend ses réponses exploitables de façon fiable.
+- **Traitement en parallèle** : 4 articles analysés simultanément (environ 40 % plus rapide).
 - **Fusion des doublons** : quand plusieurs médias couvrent le même événement, un seul résumé est
   conservé avec la liste de toutes les sources. L'IA désigne uniquement les articles à regrouper ;
   la fusion est réalisée par le code, qui valide chaque choix (aucun contenu réécrit par l'IA).
@@ -84,8 +87,26 @@ flowchart LR
 
 - Docker Desktop (Windows avec WSL2, macOS ou Linux)
 - [Ollama](https://ollama.com) et le modèle `gemma4:12b`
-- Un GPU avec au moins 12 Go de VRAM recommandé (testé sur 16 Go)
+- Un GPU avec au moins 12 Go de VRAM recommandé (testé sur 16 Go) — voir *Mémoire utilisée* ci-dessous
 - Obsidian (facultatif : les notes sont de simples fichiers Markdown)
+
+### Mémoire utilisée
+
+Le modèle occupe environ **8 Go**, plus environ **0,7 Go par article traité en parallèle**.
+Avec le réglage par défaut (4 en parallèle), comptez environ **11 Go** de mémoire GPU.
+
+| Mémoire GPU | `OLLAMA_NUM_PARALLEL` conseillé | *Batch Size* dans n8n |
+|---|---|---|
+| 16 Go ou plus | 4 | 4 |
+| 12 Go | 2 | 2 |
+| Moins de 12 Go | 1, ou un modèle plus léger (ex. `gemma4:e4b`) | 1 |
+
+```bash
+# Windows (PowerShell) — puis redémarrer Ollama
+setx OLLAMA_NUM_PARALLEL 4
+# macOS / Linux
+export OLLAMA_NUM_PARALLEL=4
+```
 
 ## Installation
 
@@ -124,7 +145,7 @@ Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour
 | Sources | [`workflows/1_sources.js`](workflows/1_sources.js) | Ajouter ou retirer des flux RSS |
 | Filtres | [`workflows/2_filtre.md`](workflows/2_filtre.md) | Fenêtre de temps, rubriques et mots exclus |
 | Préparation | [`workflows/3_preparer.js`](workflows/3_preparer.js) | Longueur du texte envoyé à l'IA |
-| Analyse | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Profil du lecteur, critères de pertinence, thèmes, règles de résumé |
+| Analyse | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Profil du lecteur, critères de pertinence, thèmes, règles de résumé, schéma de sortie, taille des lots |
 | Liste | [`workflows/5_lister.js`](workflows/5_lister.js) | Interprétation des réponses de l'IA |
 | Doublons | [`workflows/6_prompt_doublons.md`](workflows/6_prompt_doublons.md) | Critère de regroupement |
 | Assemblage | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Fusion, ordre des thèmes, mise en forme |

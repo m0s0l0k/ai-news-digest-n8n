@@ -20,6 +20,9 @@ an **Obsidian** note organized by topic.
   2. relevance judgment by the AI for ambiguous cases (consumer advice, games, entertainment…).
 - **Per-article summaries**: each article is analyzed separately (no mixing between topics),
   with a length adapted to the available text (full article or lead paragraph only).
+- **Structured output**: the model fills a validated JSON schema (`pertinent`, `theme`, `resume`)
+  instead of free text, so its answers are reliably machine-readable.
+- **Parallel processing**: 4 articles are analyzed at the same time (about 40% faster).
 - **Duplicate merging**: when several outlets cover the same event, a single summary is kept with
   the list of all sources. The AI only identifies which articles to group; the merge itself is
   performed by code, which validates every choice (no content rewritten by the AI).
@@ -86,8 +89,26 @@ The digest is written in French, matching the sources.
 
 - Docker Desktop (Windows with WSL2, macOS or Linux)
 - [Ollama](https://ollama.com) and the `gemma4:12b` model
-- A GPU with at least 12 GB of VRAM recommended (tested on 16 GB)
+- A GPU with at least 12 GB of VRAM recommended (tested on 16 GB) — see *Memory usage* below
 - Obsidian (optional: notes are plain Markdown files)
+
+### Memory usage
+
+The model takes about **8 GB**, plus roughly **0.7 GB per article processed in parallel**.
+With the default setting (4 in parallel), expect about **11 GB** of GPU memory.
+
+| GPU memory | Recommended `OLLAMA_NUM_PARALLEL` | n8n *Batch Size* |
+|---|---|---|
+| 16 GB or more | 4 | 4 |
+| 12 GB | 2 | 2 |
+| Less than 12 GB | 1, or a smaller model (e.g. `gemma4:e4b`) | 1 |
+
+```bash
+# Windows (PowerShell) — then restart Ollama
+setx OLLAMA_NUM_PARALLEL 4
+# macOS / Linux
+export OLLAMA_NUM_PARALLEL=4
+```
 
 ## Installation
 
@@ -126,7 +147,7 @@ Open the workflow in n8n and click **Execute workflow**. The daily note is creat
 | Sources | [`workflows/1_sources.js`](workflows/1_sources.js) | Add or remove RSS feeds |
 | Filters | [`workflows/2_filtre.md`](workflows/2_filtre.md) | Time window, excluded sections and keywords |
 | Preparation | [`workflows/3_preparer.js`](workflows/3_preparer.js) | Length of text sent to the AI |
-| Analysis | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Reader profile, relevance criteria, topics, summary rules |
+| Analysis | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Reader profile, relevance criteria, topics, summary rules, output schema, batch size |
 | List | [`workflows/5_lister.js`](workflows/5_lister.js) | Parsing of the AI responses |
 | Duplicates | [`workflows/6_prompt_doublons.md`](workflows/6_prompt_doublons.md) | Grouping criterion |
 | Assembly | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Merging, topic order, note layout |
