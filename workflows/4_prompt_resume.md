@@ -10,8 +10,9 @@ THEME: <un seul thème parmi : Cybersécurité, IA, Cloud & Infrastructure, Micr
 RESUME: <le résumé>
 
 Pertinence :
-- oui : informatique, cybersécurité, IA, cloud, réseaux, télécoms, systèmes, logiciels, développement, régulation du numérique, matériel informatique ou innovation technique ; jeux vidéo uniquement si l'angle est technique (moteur, recompilation, rétro-ingénierie, émulation)
-- non : films, séries, jeux vidéo grand public, bons plans et promotions, guides d'achat, tests de produits grand public, concours, automobile, vélo, publicité, finance personnelle
+- oui : informatique professionnelle, cybersécurité, IA, cloud, réseaux, télécoms (côté marché et technique), systèmes, logiciels, développement, régulation du numérique, matériel informatique ou innovation technique
+- jeux vidéo : oui UNIQUEMENT si l'article porte sur une technique (rétro-ingénierie, décompilation, recompilation, émulation) ; non pour les sorties de jeux, remakes, remasters, mises à jour et tests, même open source
+- non : contenu sponsorisé ou promotionnel, bons plans, comparatifs et conseils de consommation (quel forfait, quelle eSIM, quel produit choisir), tutoriels grand public, guides d'achat, tests de produits grand public, films, séries, concours, automobile, vélo, finance personnelle
 
 Règles du résumé :
 - si le type de texte est "article complet" : 3 à 5 phrases (ce qui se passe concrètement, pourquoi c'est important)

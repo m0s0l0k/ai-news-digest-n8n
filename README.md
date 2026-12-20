@@ -14,10 +14,13 @@ résumer par un **modèle d'IA exécuté en local** (Ollama + Gemma 4 12B), puis
   Numerama, Frandroid), liste facilement modifiable.
 - **Fenêtre de 24 h** : seuls les articles publiés depuis la veille sont traités.
 - **Filtrage du bruit en deux niveaux** :
-  1. exclusion déterministe des rubriques hors sujet (cinéma, bons plans, publicité…) à partir de l'URL ;
-  2. jugement de pertinence par l'IA pour les cas ambigus.
+  1. règles déterministes : rubriques hors sujet (URL) et contenus sponsorisés ou promotionnels (titre) ;
+  2. jugement de pertinence par l'IA pour les cas ambigus (conseils de consommation, jeux, divertissement…).
 - **Résumé article par article** : chaque article est analysé séparément (pas de confusion entre sujets),
   avec une longueur adaptée au texte disponible (article complet ou simple chapô).
+- **Fusion des doublons** : quand plusieurs médias couvrent le même événement, un seul résumé est
+  conservé avec la liste de toutes les sources. L'IA désigne uniquement les articles à regrouper ;
+  la fusion est réalisée par le code, qui valide chaque choix (aucun contenu réécrit par l'IA).
 - **Classement par thème** : Cybersécurité, IA, Cloud & Infrastructure, Microsoft & Systèmes,
   Logiciels & Développement, Réseaux & Télécoms, Matériel & Mobile, Juridique & Régulation,
   Business & Industrie.
@@ -32,24 +35,34 @@ résumer par un **modèle d'IA exécuté en local** (Ollama + Gemma 4 12B), puis
 flowchart LR
     A([Lancement manuel]) --> B[Sources<br/>7 flux RSS]
     B --> C[RSS Read]
-    C --> D{Filtre<br/>24 h + rubriques}
+    C --> D{Filtre<br/>24 h · rubriques · sponsorisé}
     D --> E[Préparation<br/>texte nettoyé]
-    E --> F[LLM local<br/>pertinence · thème · résumé]
-    F --> G[Assemblage<br/>par thème]
-    G --> H[(Note Markdown<br/>Obsidian)]
+    E --> F[LLM : analyse<br/>par article]
+    F --> G[Liste<br/>numérotée]
+    G --> H[LLM : détection<br/>des doublons]
+    H --> I[Assemblage<br/>fusion + thèmes]
+    I --> J[(Note Markdown<br/>Obsidian)]
 
-    subgraph Docker
+    subgraph Docker["n8n (Docker)"]
         B
         C
         D
         E
+        F
         G
+        H
+        I
     end
-    subgraph Hôte["Hôte (GPU)"]
+    subgraph Hote["Hôte (GPU)"]
         O[Ollama<br/>Gemma 4 12B]
     end
     F <-. API locale .-> O
+    H <-. API locale .-> O
 ```
+
+**Deux appels au modèle, deux rôles distincts :**
+1. **Analyse par article** (un appel par article) : pertinence, thème et résumé.
+2. **Détection des doublons** (un seul appel) : le modèle renvoie uniquement des groupes de numéros.
 
 | Composant | Rôle |
 |---|---|
@@ -107,11 +120,13 @@ Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour
 | Élément | Fichier | Ce qu'on peut modifier |
 |---|---|---|
 | Sources | [`workflows/1_sources.js`](workflows/1_sources.js) | Ajouter ou retirer des flux RSS |
-| Filtres | [`workflows/2_filtre.md`](workflows/2_filtre.md) | Fenêtre de temps, rubriques exclues |
+| Filtres | [`workflows/2_filtre.md`](workflows/2_filtre.md) | Fenêtre de temps, rubriques et mots exclus |
 | Préparation | [`workflows/3_preparer.js`](workflows/3_preparer.js) | Longueur du texte envoyé à l'IA |
-| Prompt | [`workflows/prompt_resume.md`](workflows/prompt_resume.md) | Profil du lecteur, thèmes, règles de résumé |
-| Assemblage | [`workflows/4_assembler.js`](workflows/4_assembler.js) | Ordre des thèmes, mise en forme de la note |
-| Modèle | nœud *Ollama Chat Model* | Modèle, température (0.2), keep alive (10 min) |
+| Analyse | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Profil du lecteur, critères de pertinence, thèmes, règles de résumé |
+| Liste | [`workflows/5_lister.js`](workflows/5_lister.js) | Interprétation des réponses de l'IA |
+| Doublons | [`workflows/6_prompt_doublons.md`](workflows/6_prompt_doublons.md) | Critère de regroupement |
+| Assemblage | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Fusion, ordre des thèmes, mise en forme |
+| Modèle | nœuds *Ollama Chat Model* | Modèle, température (0.2 analyse, 0 doublons), keep alive (10 min) |
 
 ## Sécurité et confidentialité
 
@@ -130,8 +145,14 @@ Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour
 └── workflows/               # code et paramètres de chaque nœud n8n
 ```
 
+## Limites connues
+
+- Les sources qui ne publient qu'un chapô dans leur flux RSS donnent des résumés courts (1 à 2 phrases).
+- Un modèle de 12 milliards de paramètres peut ponctuellement mal interpréter une nuance ou ne pas
+  répondre sur un sujet sensible ; ces cas sont signalés dans la section « À vérifier ».
+
 ## Évolutions prévues
 
-- Fusion des articles traitant du même sujet, avec mention de toutes les sources
 - Récupération du texte complet pour les sources qui ne publient qu'un chapô
 - Comparatif de modèles locaux (qualité, vitesse, mémoire)
+- Export du workflow n8n prêt à importer
