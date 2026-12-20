@@ -1,0 +1,14 @@
+# Fichiers de travail locaux (non publiés)
+JOURNAL_DEV.md
+NOTES_PORTFOLIO.md
+.local/
+# Configuration locale et secrets
+.env
+*.key
+# Notes générées par le workflow
+vault/
+coffre_obsidian/
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini

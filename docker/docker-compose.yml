@@ -1,0 +1,20 @@
+# Lancement de n8n pour la veille IT
+# Utilisation : dans ce dossier, "docker compose up -d" (démarrer) / "docker compose down" (arrêter)
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest   # l'image officielle de n8n
+    container_name: n8n                       # le nom du conteneur
+    restart: unless-stopped                   # redémarre avec Docker, sauf si je l'arrête moi-même
+    ports:
+      - "127.0.0.1:5678:5678"                 # accessible uniquement depuis mon PC (pas depuis le réseau)
+    environment:
+      - GENERIC_TIMEZONE=Europe/Paris         # fuseau horaire de n8n
+      - TZ=Europe/Paris                       # fuseau horaire du conteneur
+      - N8N_RESTRICT_FILE_ACCESS_TO=/vault    # n8n ne peut écrire des fichiers QUE dans le coffre Obsidian
+    volumes:
+      - n8n_data:/home/node/.n8n              # sauvegarde des workflows et réglages de n8n
+      - ${OBSIDIAN_VAULT_PATH:-./vault}:/vault  # coffre Obsidian (chemin défini dans .env), vu par n8n comme /vault
+
+volumes:
+  n8n_data:
