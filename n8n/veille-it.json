@@ -1,0 +1,394 @@
+{
+  "name": "Veille IT - IA locale",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bd5060d9-0655-4052-ac4c-2c9d0d87b0fe",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fafcdfec-d9b9-4d5c-9bf1-6c112979b4c6",
+      "name": "RSS Read",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Assembler').item.json.fichier }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2512,
+        0
+      ],
+      "id": "005981af-7a74-4e85-af2a-b55e2d52422c",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "contenu",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        2304,
+        0
+      ],
+      "id": "07e793d2-f3eb-4d28-aded-8a402cb6f099",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un assistant de veille. Le lecteur est un administrateur systèmes et réseaux (infrastructure, réseau, Microsoft 365, sécurité, GRC).\n\nVoici UN article. Réponds EXACTEMENT dans ce format, sans rien ajouter avant ou après :\nPERTINENT: <oui ou non>\nTHEME: <un seul thème parmi : Cybersécurité, IA, Cloud & Infrastructure, Microsoft & Systèmes, Logiciels & Développement, Réseaux & Télécoms, Matériel & Mobile, Juridique & Régulation, Business & Industrie>\nRESUME: <le résumé>\n\nPertinence :\n- oui : informatique professionnelle, cybersécurité, IA, cloud, réseaux, télécoms (côté marché et technique), systèmes, logiciels, développement, régulation du numérique, matériel informatique ou innovation technique\n- jeux vidéo : oui UNIQUEMENT si l'article porte sur une technique (rétro-ingénierie, décompilation, recompilation, émulation) ; non pour les sorties de jeux, remakes, remasters, mises à jour et tests, même open source\n- non : contenu sponsorisé ou promotionnel, bons plans, comparatifs et conseils de consommation (quel forfait, quelle eSIM, quel produit choisir), tutoriels grand public, guides d'achat, tests de produits grand public, films, séries, concours, automobile, vélo, finance personnelle\n\nRègles du résumé :\n- si le type de texte est \"article complet\" : 3 à 5 phrases (ce qui se passe concrètement, pourquoi c'est important)\n- si le type de texte est \"chapeau court\" : 1 à 2 phrases maximum, sans rien ajouter\n- n'explique pas les notions informatiques courantes ni les entreprises connues ; explique en une phrase uniquement ce qui est peu connu ou spécialisé, et seulement si tu en es sûr\n- respecte exactement qui fait quoi ; n'invente rien\n\nTitre : {{ $json.titre }}\nSource : {{ $json.site }}\nType de texte : {{ $json.type_texte }}\nTexte : {{ $json.texte }}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "3625b3ff-16ca-4404-bbae-8a4174ba1176",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "gemma4:12b",
+        "options": {
+          "temperature": 0.2,
+          "keepAlive": "10m"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        208
+      ],
+      "id": "1a1e093b-18a1-4742-8132-e0e2d5a6448e",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { source: 'Korben', url: 'https://korben.info/feedfull' } },\n  { json: { source: 'Zataz', url: 'https://www.zataz.com/feed/' } },\n  { json: { source: 'ZDNet', url: 'https://www.zdnet.fr/feeds/rss/actualites/' } },\n  { json: { source: 'Next', url: 'https://next.ink/feed/' } },\n  { json: { source: 'Le Monde Informatique', url: 'https://www.lemondeinformatique.fr/flux-rss/thematique/toutes-les-actualites/rss.xml' } },\n  { json: { source: 'Numerama', url: 'https://www.numerama.com/feed/' } },\n  { json: { source: 'Frandroid', url: 'https://www.frandroid.com/feed' } },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f9d51a3b-6d43-4ec9-88ff-0bb8e9e4e2d8",
+      "name": "Sources"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "af532c58-9792-4d82-b384-922ed1167411",
+              "leftValue": "={{ $json.isoDate }}",
+              "rightValue": "={{ $now.minus({ hours: 24 }) }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            },
+            {
+              "id": "91327ad0-d14c-40c1-a6c5-a9ead49338aa",
+              "leftValue": "={{ $json.link }}",
+              "rightValue": "pop-culture|bons-plans|publicite|vroom|survoltes|humanoid|guide-dachat|cinema|series",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "98eea6a7-28e3-4841-b1de-f461a6bae104",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "[Ss]ponso|SPONSO|[Pp]artenariat|[Pp]ublicit|[Bb]on plan|[Pp]romo",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "dcfa14db-2584-4eb7-a82b-cb85e83dade9",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const nettoyer = (html) => (html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\\s+/g, ' ').trim();\nconst texte = nettoyer($json['content:encoded']) || $json.contentSnippet || '';\nconst site = (($json.link || '').match(/^https?:\\/\\/(?:www\\.)?([^\\/]+)/) || [, 'inconnu'])[1];\nreturn { json: {\n  titre: $json.title,\n  lien: $json.link,\n  site: site,\n  texte: texte.slice(0, 4000),\n  type_texte: texte.length > 800 ? 'article complet' : 'chapeau court'\n}};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        0
+      ],
+      "id": "62b38154-1e9d-43e6-8532-ea79950526e7",
+      "name": "Préparer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });\nconst ordre = ['Cybersécurité', 'IA', 'Cloud & Infrastructure', 'Microsoft & Systèmes', 'Logiciels & Développement', 'Réseaux & Télécoms', 'Matériel & Mobile', 'Juridique & Régulation', 'Business & Industrie', 'Autre', 'À vérifier'];\nconst { articles, ecartes } = $('Lister').first().json;\nconst reponse = $json.text || '';\n\n// 1. Lire les groupes proposés par l'IA, en vérifiant chaque numéro\nconst groupes = [];\nconst vus = new Set();\nfor (const ligne of reponse.split('\\n')) {\n  const nums = (ligne.match(/\\d+/g) || [])\n    .map(n => parseInt(n, 10) - 1)\n    .filter(n => n >= 0 && n < articles.length && !vus.has(n));\n  if (nums.length >= 2) { nums.forEach(n => vus.add(n)); groupes.push(nums); }\n}\n// 2. Les articles sans doublon forment chacun leur propre groupe\narticles.forEach((a, i) => { if (!vus.has(i)) groupes.push([i]); });\n\n// 3. Pour chaque groupe : le résumé le plus complet + toutes les sources\nconst sections = {};\nfor (const g of groupes) {\n  const membres = g.map(i => articles[i]);\n  const principal = membres.reduce((x, y) => (y.resume.length > x.resume.length ? y : x));\n  let theme = ordre.includes(principal.theme) ? principal.theme : 'Autre';\n  const sources = membres.length > 1\n    ? `*Sources : ${membres.map(m => `[${m.site}](${m.lien})`).join(', ')}*`\n    : `*${principal.site}*`;\n  (sections[theme] ??= []).push(`### [${principal.titre}](${principal.lien})\\n${sources}\\n\\n${principal.resume}`);\n}\n\nconst fusions = groupes.filter(g => g.length > 1).length;\nconst contenu = ordre\n  .filter(t => sections[t])\n  .map(t => `## ${t} (${sections[t].length})\\n\\n${sections[t].join('\\n\\n')}`)\n  .join('\\n\\n')\n  + `\\n\\n---\\n*${articles.length} article(s) retenu(s), ${fusions} sujet(s) fusionné(s), ${ecartes} article(s) hors sujet écarté(s).*`;\nreturn [{ json: { contenu: contenu, fichier: `/vault/Veille/Veille ${date}.md` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        0
+      ],
+      "id": "57313781-16bb-467b-9d30-9ef0edc45b91",
+      "name": "Assembler"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Préparer').all();\nconst articles = [];\nlet ecartes = 0;\n$input.all().forEach((item, i) => {\n  const reponse = (item.json.text || '').trim();\n  const a = prep[i].json;\n  if (!/RESUME:/i.test(reponse)) {\n    articles.push({ ...a, theme: 'À vérifier', resume: `⚠️ Résumé IA indisponible. Début de l'article : ${a.texte.slice(0, 300)}…` });\n    return;\n  }\n  if (/PERTINENT:\\s*non/i.test(reponse)) { ecartes++; return; }\n  const theme = ((reponse.match(/THEME:\\s*(.+)/i) || [, 'Autre'])[1]).trim();\n  const resume = reponse.split(/RESUME:\\s*/i)[1].trim();\n  articles.push({ titre: a.titre, lien: a.lien, site: a.site, theme, resume });\n});\nconst liste = articles.map((a, i) => `${i + 1}. ${a.titre} — ${a.resume.slice(0, 200)}`).join('\\n');\nreturn [{ json: { articles, ecartes, liste } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        0
+      ],
+      "id": "fde4cbb3-7bf0-4bcf-bfcd-b2393112f5b4",
+      "name": "Lister"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Voici une liste numérotée d'articles de veille.\nIdentifie les groupes d'articles qui traitent du MÊME événement ou de la MÊME annonce (pas seulement du même sujet général).\n\nRéponds UNIQUEMENT avec une ligne par groupe, contenant les numéros séparés par des virgules. Exemple :\n3,7\n12,15,20\n\nS'il n'y a aucun doublon, réponds : AUCUN\nN'écris rien d'autre.\n\nArticles :\n{{ $json.liste }}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1712,
+        0
+      ],
+      "id": "c9fdeb79-0a7a-40e7-b88b-60e1b41b6e92",
+      "name": "Doublons"
+    },
+    {
+      "parameters": {
+        "model": "gemma4:12b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        208
+      ],
+      "id": "d88f2235-38ce-4dc2-9e6f-7deaf4519369",
+      "name": "Ollama Chat Model1",
+      "credentials": {
+        "ollamaApi": {
+          "name": "Ollama account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        []
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Lister",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sources": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Préparer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assembler": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lister": {
+      "main": [
+        [
+          {
+            "node": "Doublons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doublons": {
+      "main": [
+        [
+          {
+            "node": "Assembler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Doublons",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}

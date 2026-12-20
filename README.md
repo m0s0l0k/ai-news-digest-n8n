@@ -64,6 +64,10 @@ flowchart LR
 1. **Analyse par article** (un appel par article) : pertinence, thème et résumé.
 2. **Détection des doublons** (un seul appel) : le modèle renvoie uniquement des groupes de numéros.
 
+### Le workflow dans n8n
+
+![Workflow n8n](docs/workflow.png)
+
 | Composant | Rôle |
 |---|---|
 | **n8n** (conteneur Docker) | Orchestration du workflow |
@@ -72,15 +76,7 @@ flowchart LR
 
 ## Exemple de sortie
 
-```markdown
-## Réseaux & Télécoms (2)
-
-### [Rachat de SFR : engagements signés, y compris avec les syndicats](https://next.ink/...)
-*next.ink*
-
-Bouygues Telecom, Free et Orange ont signé un accord engageant pour racheter SFR pour
-20,35 milliards d'euros. L'opération inclut un accord social couvrant 8 000 salariés...
-```
+![Exemple de note de veille dans Obsidian](docs/exemple-note.png)
 
 ## Prérequis
 
@@ -106,9 +102,13 @@ docker compose up -d
 
 Le fichier `.env` reste propre à votre machine et n'est jamais versionné ; seul le modèle `.env.example` est publié.
 
-Ouvrir ensuite **http://localhost:5678**, créer le workflow à partir des nœuds décrits dans
-[`workflows/`](workflows/), et configurer le credential Ollama avec l'URL
-`http://host.docker.internal:11434`.
+Ouvrir ensuite **http://localhost:5678**, puis :
+
+1. **Importer le workflow** : menu *Workflows* → *Import from File* → [`n8n/veille-it.json`](n8n/veille-it.json) ;
+2. **Créer le credential Ollama** avec l'URL `http://host.docker.internal:11434`
+   et le sélectionner dans les deux nœuds *Ollama Chat Model*.
+
+Le détail de chaque nœud (code et prompts) est documenté dans [`workflows/`](workflows/).
 
 ## Utilisation
 
@@ -142,7 +142,10 @@ Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour
 ├── docker/
 │   ├── docker-compose.yml   # n8n en local
 │   └── .env.example         # chemin du dossier de sortie
-└── workflows/               # code et paramètres de chaque nœud n8n
+├── n8n/
+│   └── veille-it.json       # workflow prêt à importer
+├── workflows/               # code et prompts de chaque nœud, documentés
+└── docs/                    # captures d'écran
 ```
 
 ## Limites connues
@@ -155,4 +158,3 @@ Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour
 
 - Récupération du texte complet pour les sources qui ne publient qu'un chapô
 - Comparatif de modèles locaux (qualité, vitesse, mémoire)
-- Export du workflow n8n prêt à importer
