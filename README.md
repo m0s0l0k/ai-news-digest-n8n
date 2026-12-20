@@ -1,47 +1,49 @@
-# Veille IT automatisée avec une IA locale
+# Automated IT News Digest with a Local AI
 
-Workflow **n8n** qui collecte chaque jour l'actualité de 7 médias IT francophones, la fait trier et
-résumer par un **modèle d'IA exécuté en local** (Ollama + Gemma 4 12B), puis génère une note
-**Obsidian** classée par thème.
+**English** | [Français](README.fr.md)
 
-**100 % local et gratuit** : aucune donnée envoyée à un service d'IA externe, aucun abonnement.
+An **n8n** workflow that collects the daily news from 7 French-language IT media outlets, has it
+filtered and summarized by an **AI model running locally** (Ollama + Gemma 4 12B), and generates
+an **Obsidian** note organized by topic.
+
+**100% local and free**: no data sent to any external AI service, no subscription.
 
 ---
 
-## Fonctionnalités
+## Features
 
-- **Collecte multi-sources** : 7 flux RSS (Korben, Next, Zataz, ZDNet, Le Monde Informatique,
-  Numerama, Frandroid), liste facilement modifiable.
-- **Fenêtre de 24 h** : seuls les articles publiés depuis la veille sont traités.
-- **Filtrage du bruit en deux niveaux** :
-  1. règles déterministes : rubriques hors sujet (URL) et contenus sponsorisés ou promotionnels (titre) ;
-  2. jugement de pertinence par l'IA pour les cas ambigus (conseils de consommation, jeux, divertissement…).
-- **Résumé article par article** : chaque article est analysé séparément (pas de confusion entre sujets),
-  avec une longueur adaptée au texte disponible (article complet ou simple chapô).
-- **Fusion des doublons** : quand plusieurs médias couvrent le même événement, un seul résumé est
-  conservé avec la liste de toutes les sources. L'IA désigne uniquement les articles à regrouper ;
-  la fusion est réalisée par le code, qui valide chaque choix (aucun contenu réécrit par l'IA).
-- **Classement par thème** : Cybersécurité, IA, Cloud & Infrastructure, Microsoft & Systèmes,
-  Logiciels & Développement, Réseaux & Télécoms, Matériel & Mobile, Juridique & Régulation,
-  Business & Industrie.
-- **Profil de lecture configurable** : le prompt indique le profil du lecteur pour ne pas expliquer
-  les notions évidentes et ne détailler que les sujets de niche.
-- **Robustesse** : un flux en panne ou une réponse IA en échec ne bloque pas l'exécution ;
-  les articles non résumés sont signalés dans une section « À vérifier » (aucun échec silencieux).
+- **Multi-source collection**: 7 RSS feeds (Korben, Next, Zataz, ZDNet, Le Monde Informatique,
+  Numerama, Frandroid), easy to extend.
+- **24-hour window**: only articles published since the previous day are processed.
+- **Two-level noise filtering**:
+  1. deterministic rules: off-topic sections (URL) and sponsored or promotional content (title);
+  2. relevance judgment by the AI for ambiguous cases (consumer advice, games, entertainment…).
+- **Per-article summaries**: each article is analyzed separately (no mixing between topics),
+  with a length adapted to the available text (full article or lead paragraph only).
+- **Duplicate merging**: when several outlets cover the same event, a single summary is kept with
+  the list of all sources. The AI only identifies which articles to group; the merge itself is
+  performed by code, which validates every choice (no content rewritten by the AI).
+- **Topic classification**: Cybersecurity, AI, Cloud & Infrastructure, Microsoft & Systems,
+  Software & Development, Networks & Telecoms, Hardware & Mobile, Legal & Regulation,
+  Business & Industry.
+- **Configurable reader profile**: the prompt describes the reader's profile so that obvious concepts
+  are not explained and only niche topics are detailed.
+- **Resilience**: a failing feed or a failed AI response does not stop the run;
+  articles that could not be summarized are flagged in a "To review" section (no silent failure).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A([Lancement manuel]) --> B[Sources<br/>7 flux RSS]
+    A([Manual trigger]) --> B[Sources<br/>7 RSS feeds]
     B --> C[RSS Read]
-    C --> D{Filtre<br/>24 h · rubriques · sponsorisé}
-    D --> E[Préparation<br/>texte nettoyé]
-    E --> F[LLM : analyse<br/>par article]
-    F --> G[Liste<br/>numérotée]
-    G --> H[LLM : détection<br/>des doublons]
-    H --> I[Assemblage<br/>fusion + thèmes]
-    I --> J[(Note Markdown<br/>Obsidian)]
+    C --> D{Filter<br/>24 h · sections · sponsored}
+    D --> E[Preparation<br/>cleaned text]
+    E --> F[LLM: per-article<br/>analysis]
+    F --> G[Numbered<br/>list]
+    G --> H[LLM: duplicate<br/>detection]
+    H --> I[Assembly<br/>merge + topics]
+    I --> J[(Markdown note<br/>Obsidian)]
 
     subgraph Docker["n8n (Docker)"]
         B
@@ -53,108 +55,105 @@ flowchart LR
         H
         I
     end
-    subgraph Hote["Hôte (GPU)"]
+    subgraph Host["Host (GPU)"]
         O[Ollama<br/>Gemma 4 12B]
     end
-    F <-. API locale .-> O
-    H <-. API locale .-> O
+    F <-. local API .-> O
+    H <-. local API .-> O
 ```
 
-**Deux appels au modèle, deux rôles distincts :**
-1. **Analyse par article** (un appel par article) : pertinence, thème et résumé.
-2. **Détection des doublons** (un seul appel) : le modèle renvoie uniquement des groupes de numéros.
+**Two model calls, two distinct roles:**
+1. **Per-article analysis** (one call per article): relevance, topic and summary.
+2. **Duplicate detection** (a single call): the model only returns groups of article numbers.
 
-### Le workflow dans n8n
+### The workflow in n8n
 
-![Workflow n8n](docs/workflow.png)
+![n8n workflow](docs/workflow.png)
 
-| Composant | Rôle |
+| Component | Role |
 |---|---|
-| **n8n** (conteneur Docker) | Orchestration du workflow |
-| **Ollama** + **Gemma 4 12B** (quantisé Q4, ~8 Go) | Analyse et résumé des articles, sur GPU local |
-| **Obsidian** | Lecture et archivage des notes de veille |
+| **n8n** (Docker container) | Workflow orchestration |
+| **Ollama** + **Gemma 4 12B** (Q4 quantized, ~8 GB) | Article analysis and summarization, on a local GPU |
+| **Obsidian** | Reading and archiving the daily notes |
 
-## Exemple de sortie
+## Sample output
 
-![Exemple de note de veille dans Obsidian](docs/exemple-note.png)
+The digest is written in French, matching the sources.
 
-## Prérequis
+![Sample digest note in Obsidian](docs/exemple-note.png)
 
-- Docker Desktop (Windows avec WSL2, macOS ou Linux)
-- [Ollama](https://ollama.com) et le modèle `gemma4:12b`
-- Un GPU avec au moins 12 Go de VRAM recommandé (testé sur 16 Go)
-- Obsidian (facultatif : les notes sont de simples fichiers Markdown)
+## Requirements
+
+- Docker Desktop (Windows with WSL2, macOS or Linux)
+- [Ollama](https://ollama.com) and the `gemma4:12b` model
+- A GPU with at least 12 GB of VRAM recommended (tested on 16 GB)
+- Obsidian (optional: notes are plain Markdown files)
 
 ## Installation
 
 ```bash
-# 1. Modèle d'IA local
+# 1. Local AI model
 ollama pull gemma4:12b
 
-# 2. Indiquer où enregistrer les notes
+# 2. Set where the notes are saved
 cd docker
-cp .env.example .env        # crée votre fichier de configuration à partir du modèle
-# Ouvrir .env et remplacer ./vault par le chemin de votre coffre Obsidian
+cp .env.example .env        # creates your configuration file from the template
+# Open .env and replace ./vault with the path to your Obsidian vault
 
-# 3. Lancement de n8n
+# 3. Start n8n
 docker compose up -d
 ```
 
-Le fichier `.env` reste propre à votre machine et n'est jamais versionné ; seul le modèle `.env.example` est publié.
+The `.env` file stays on your machine and is never committed; only the `.env.example` template is published.
 
-Ouvrir ensuite **http://localhost:5678**, puis :
+Then open **http://localhost:5678** and:
 
-1. **Importer le workflow** : menu *Workflows* → *Import from File* → [`n8n/veille-it.json`](n8n/veille-it.json) ;
-2. **Créer le credential Ollama** avec l'URL `http://host.docker.internal:11434`
-   et le sélectionner dans les deux nœuds *Ollama Chat Model*.
+1. **Import the workflow**: *Workflows* menu → *Import from File* → [`n8n/veille-it.json`](n8n/veille-it.json);
+2. **Create the Ollama credential** with the URL `http://host.docker.internal:11434`
+   and select it in both *Ollama Chat Model* nodes.
 
-Le détail de chaque nœud (code et prompts) est documenté dans [`workflows/`](workflows/).
+Each node (code and prompts) is documented in [`workflows/`](workflows/).
 
-## Utilisation
+## Usage
 
-Ouvrir le workflow dans n8n et cliquer sur **Execute workflow**. La note du jour est créée dans
-`Veille/Veille AAAA-MM-JJ.md` du coffre Obsidian (environ 2 à 5 minutes pour une quarantaine d'articles).
+Open the workflow in n8n and click **Execute workflow**. The daily note is created as
+`Veille/Veille YYYY-MM-DD.md` in the Obsidian vault (about 2 to 5 minutes for around forty articles).
 
 ## Configuration
 
-| Élément | Fichier | Ce qu'on peut modifier |
+| Element | File | What can be changed |
 |---|---|---|
-| Sources | [`workflows/1_sources.js`](workflows/1_sources.js) | Ajouter ou retirer des flux RSS |
-| Filtres | [`workflows/2_filtre.md`](workflows/2_filtre.md) | Fenêtre de temps, rubriques et mots exclus |
-| Préparation | [`workflows/3_preparer.js`](workflows/3_preparer.js) | Longueur du texte envoyé à l'IA |
-| Analyse | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Profil du lecteur, critères de pertinence, thèmes, règles de résumé |
-| Liste | [`workflows/5_lister.js`](workflows/5_lister.js) | Interprétation des réponses de l'IA |
-| Doublons | [`workflows/6_prompt_doublons.md`](workflows/6_prompt_doublons.md) | Critère de regroupement |
-| Assemblage | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Fusion, ordre des thèmes, mise en forme |
-| Modèle | nœuds *Ollama Chat Model* | Modèle, température (0.2 analyse, 0 doublons), keep alive (10 min) |
+| Sources | [`workflows/1_sources.js`](workflows/1_sources.js) | Add or remove RSS feeds |
+| Filters | [`workflows/2_filtre.md`](workflows/2_filtre.md) | Time window, excluded sections and keywords |
+| Preparation | [`workflows/3_preparer.js`](workflows/3_preparer.js) | Length of text sent to the AI |
+| Analysis | [`workflows/4_prompt_resume.md`](workflows/4_prompt_resume.md) | Reader profile, relevance criteria, topics, summary rules |
+| List | [`workflows/5_lister.js`](workflows/5_lister.js) | Parsing of the AI responses |
+| Duplicates | [`workflows/6_prompt_doublons.md`](workflows/6_prompt_doublons.md) | Grouping criterion |
+| Assembly | [`workflows/7_assembler.js`](workflows/7_assembler.js) | Merging, topic order, note layout |
+| Model | *Ollama Chat Model* nodes | Model, temperature (0.2 analysis, 0 duplicates), keep alive (10 min) |
 
-## Sécurité et confidentialité
+## Security and privacy
 
-- n8n n'est exposé que sur la machine locale (`127.0.0.1`), pas sur le réseau.
-- n8n ne peut écrire que dans le dossier de sortie (`N8N_RESTRICT_FILE_ACCESS_TO=/vault`).
-- Les articles sont traités par un modèle local : rien n'est envoyé à un fournisseur d'IA.
-- Les résumés sont un outil de tri : chaque entrée renvoie vers l'article source, qui fait foi.
+- n8n is only exposed on the local machine (`127.0.0.1`), not on the network.
+- n8n can only write to the output folder (`N8N_RESTRICT_FILE_ACCESS_TO=/vault`).
+- Articles are processed by a local model: nothing is sent to an AI provider.
+- Summaries are a triage tool: every entry links to the source article, which remains the reference.
 
-## Structure du dépôt
+## Repository structure
 
 ```
 .
 ├── docker/
-│   ├── docker-compose.yml   # n8n en local
-│   └── .env.example         # chemin du dossier de sortie
+│   ├── docker-compose.yml   # local n8n
+│   └── .env.example         # output folder path
 ├── n8n/
-│   └── veille-it.json       # workflow prêt à importer
-├── workflows/               # code et prompts de chaque nœud, documentés
-└── docs/                    # captures d'écran
+│   └── veille-it.json       # ready-to-import workflow
+├── workflows/               # documented code and prompts for each node
+└── docs/                    # screenshots
 ```
 
-## Limites connues
+## Known limitations
 
-- Les sources qui ne publient qu'un chapô dans leur flux RSS donnent des résumés courts (1 à 2 phrases).
-- Un modèle de 12 milliards de paramètres peut ponctuellement mal interpréter une nuance ou ne pas
-  répondre sur un sujet sensible ; ces cas sont signalés dans la section « À vérifier ».
-
-## Évolutions prévues
-
-- Récupération du texte complet pour les sources qui ne publient qu'un chapô
-- Comparatif de modèles locaux (qualité, vitesse, mémoire)
+- Sources that only publish a lead paragraph in their RSS feed produce short summaries (1 to 2 sentences).
+- A 12-billion-parameter model may occasionally misread a nuance or decline to answer on a sensitive
+  topic; such cases are flagged in the "To review" section.
